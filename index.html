@@ -132,26 +132,26 @@
     </svg>
     <div class="caption" id="caption" hidden></div>
     <div class="boardTools">
-      <button id="fsBtn" class="icon" title="Full screen (F)" aria-label="Full screen" data-i18n-title="fullscreenTitle" data-i18n-aria="fullscreen">⛶</button>
+      <button id="fsBtn" class="icon fsBtn" title="Full screen (F)" aria-label="Full screen" data-i18n-title="fullscreenTitle" data-i18n-aria="fullscreen">⛶</button>
     </div>
-    <!-- full screen only: the real controls are moved in here (see setFsUI in board.js) -->
-    <div class="fsRail fsLeft"><div id="fsTools"></div><div class="fsRow" id="fsUndo"></div></div>
+    <!-- full screen only: the real controls are moved into these slots (js/fullscreen.js) -->
+    <div class="fsRail fsLeft"><div class="fsL1"></div><div class="fsRow fsL2"></div></div>
     <div class="fsRail fsRight">
-      <div id="fsPlay"></div>
+      <div class="fsR1"></div>
       <div class="fsRow fsStepNav">
         <button id="fsPrev" class="icon" title="Previous step" aria-label="Previous step" data-i18n-title="gPrevTitle" data-i18n-aria="gPrevTitle">◀</button>
         <span class="counter" id="fsCount"></span>
         <button id="fsNext" class="icon" title="Next step" aria-label="Next step" data-i18n-title="gNextTitle" data-i18n-aria="gNextTitle">▶</button>
       </div>
-      <div id="fsAdd"></div>
-      <button id="fsMenuBtn" aria-expanded="false" aria-controls="fsMenu" data-i18n="fsMenu">⚙ Menu</button>
-      <button id="fsExit" data-i18n="fsExit">✕ Exit</button>
+      <div class="fsR2"></div>
+      <button class="fsMenuBtn" aria-expanded="false" data-i18n="fsMenu">⚙ Menu</button>
+      <button class="fsExit" data-i18n="fsExit">✕ Exit</button>
     </div>
-    <div class="fsMenu" id="fsMenu" hidden>
-      <div class="fsMenuHead"><b data-i18n="fsMenuTitle">Board settings</b><button id="fsMenuClose" class="icon" aria-label="Close" data-i18n-aria="close">✕</button></div>
-      <div id="fsMenuGroups"></div>
-      <div class="group" id="fsPlayOpts"></div>
-      <div class="group" id="fsStepOpts"></div>
+    <div class="fsMenu" hidden>
+      <div class="fsMenuHead"><b data-i18n="fsMenuTitle">Board settings</b><button class="icon fsMenuClose" aria-label="Close" data-i18n-aria="close">✕</button></div>
+      <div class="fsM1"></div>
+      <div class="group fsM2"></div>
+      <div class="group fsM3"></div>
     </div>
   </div>
 
@@ -220,6 +220,11 @@
               <g id="gArrows"></g>
               <g id="gTokens"></g>
             </svg>
+            <div class="boardTools"><button class="icon fsBtn" title="Full screen" aria-label="Full screen" data-i18n-title="fullscreenTitle" data-i18n-aria="fullscreen">⛶</button></div>
+            <div class="fsRail fsLeft"><div class="fsL1"></div></div>
+            <div class="fsRail fsRight"><div class="fsR1"></div><div class="fsRow fsR2"></div><button class="fsMenuBtn" aria-expanded="false" data-i18n="fsInfo">ℹ Info</button><button class="fsExit" data-i18n="fsExit">✕ Exit</button></div>
+            <div class="fsMenu" hidden><div class="fsMenuHead"><b data-i18n="fsInfoTitle">About this</b><button class="icon fsMenuClose" aria-label="Close" data-i18n-aria="close">✕</button></div><div class="fsM1"></div></div>
+            <div class="fsStrip"></div>
           </div>
           <div class="timeline">
             <div class="trow">
@@ -295,6 +300,11 @@
               <g id="aLayers" class="layers"></g>
               <g id="aTokens"></g>
             </svg>
+            <div class="boardTools"><button class="icon fsBtn" title="Full screen" aria-label="Full screen" data-i18n-title="fullscreenTitle" data-i18n-aria="fullscreen">⛶</button></div>
+            <div class="fsRail fsLeft"><div class="fsL1"></div></div>
+            <div class="fsRail fsRight"><div class="fsR1"></div><div class="fsRow fsR2"></div><div class="fsR3"></div><button class="fsMenuBtn" aria-expanded="false" data-i18n="fsInfo">ℹ Info</button><button class="fsExit" data-i18n="fsExit">✕ Exit</button></div>
+            <div class="fsMenu" hidden><div class="fsMenuHead"><b data-i18n="fsInfoTitle">About this</b><button class="icon fsMenuClose" aria-label="Close" data-i18n-aria="close">✕</button></div><div class="fsM1"></div></div>
+            <div class="fsStrip"></div>
           </div>
           <div class="timeline">
             <div class="trow">
@@ -369,6 +379,11 @@
             <div class="trow" id="chResBtns"></div>
           </div>
         </div>
+        <div class="boardTools"><button class="icon fsBtn" title="Full screen" aria-label="Full screen" data-i18n-title="fullscreenTitle" data-i18n-aria="fullscreen">⛶</button></div>
+        <div class="fsRail fsLeft"><div class="fsL1"></div></div>
+        <div class="fsRail fsRight"><div class="fsR1"></div><button class="fsMenuBtn" aria-expanded="false" data-i18n="fsInfo">ℹ Info</button><button class="fsExit" data-i18n="fsExit">✕ Exit</button></div>
+        <div class="fsMenu" hidden><div class="fsMenuHead"><b data-i18n="fsInfoTitle">About this</b><button class="icon fsMenuClose" aria-label="Close" data-i18n-aria="close">✕</button></div><div class="fsM1"></div></div>
+        <div class="fsStrip"></div>
       </div>
 
       <div class="timeline">
@@ -391,6 +406,7 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script src="js/i18n.js"></script>
+<script src="js/fullscreen.js"></script>
 <script src="js/layers.js"></script>
 <script src="js/board.js"></script>
 <script src="js/engine.js"></script>

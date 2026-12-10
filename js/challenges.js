@@ -31,6 +31,7 @@ for (let i = 0; i < 10; i++) el('rect', { x: -3 + i * 11.1, y: -3, width: 11.1, 
 /* ---------- level select ---------- */
 function span(cls, text) { const s = document.createElement('span'); s.className = cls; s.textContent = text; return s; }
 function showLevels() {
+  fsExit();
   cancelC(); C = null;
   $('chPlay').hidden = true; $('chLevels').hidden = false;
   const P = chProg(), list = $('chList');
@@ -221,8 +222,7 @@ function captionC(text) {
 
 /* ---------- planning a turn: drag = run or dribble, tap = pass, goal = shoot ---------- */
 function cpt(e) {
-  const p = csvg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
-  const q = p.matrixTransform(csvg.getScreenCTM().inverse());
+  const q = fsPoint(csvg, e);
   return [r1(q.x), r1(q.y)];
 }
 csvg.addEventListener('pointerdown', e => {
@@ -433,6 +433,11 @@ function watchLine(plans, label) {
 }
 
 $('chBack').onclick = showLevels;
+/* full screen (js/fullscreen.js): turn tools on the left, play turn and the turn count on the right, goal and rules behind ℹ */
+fsSetup($('cBoard'), {
+  fsL1: ['chShoot', 'chClear', 'chUndo', 'chRestart', 'chHint'], fsR1: ['chPlayTurn', 'chTurn', 'chPlan'],
+  fsM1: ['chGoal', () => document.querySelector('#chPlay .timeline .help')], fsStrip: ['chLog'],
+});
 $('chPlayTurn').onclick = playTurn;
 $('chShoot').onclick = toggleShoot;
 $('chClear').onclick = () => { if (C && !C.busy) { C.plan = blankPlan(); renderC(); } };

@@ -5,6 +5,7 @@ let mode = 'board';
 const VIEWS = { board: 'editorView', guide: 'guideView', analysis: 'analysisView', challenge: 'challengeView' };
 function setMode(m) {
   if (m === mode || !VIEWS[m]) return;
+  fsExit();
   if (mode === 'board') { stopPlayback(); select(null); }
   else if (mode === 'challenge') cancelC();
   else if (mode === 'guide') stopLesson();

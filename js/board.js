@@ -307,18 +307,7 @@ $('pDone').onclick = () => select(null);
 
 /* ---------- pointer: drag + draw ---------- */
 function pt(e) {
-  let q;
-  if (board.classList.contains('fs-rot')) {
-    // the board is turned 90° by CSS (iPhone full screen held upright): map the touch back by hand,
-    // since browsers disagree on whether getScreenCTM includes CSS transforms on HTML ancestors
-    const r = svg.getBoundingClientRect(), lw = r.height, lh = r.width;
-    const lx = e.clientY - r.top, ly = r.right - e.clientX;
-    const s = Math.min(lw / 111, lh / 74);
-    q = { x: -3 + (lx - (lw - 111 * s) / 2) / s, y: -3 + (ly - (lh - 74 * s) / 2) / s };
-  } else {
-    const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
-    q = p.matrixTransform(svg.getScreenCTM().inverse());
-  }
+  const q = fsPoint(svg, e);
   return [r1(Math.max(-2, Math.min(W + 2, q.x))), r1(Math.max(-2, Math.min(H + 2, q.y)))];
 }
 svg.addEventListener('pointerdown', e => {
@@ -444,67 +433,22 @@ $('showNames').checked = prefs.names;
 $('showNames').onchange = e => { prefs.names = e.target.checked; savePrefs(); buildTokens(); placeTokens(T.frames[cur]); };
 $('showAway').onchange = () => { placeTokens(T.frames[cur]); drawGhost(); };
 $('showGhost').onchange = drawGhost;
-/* full screen: the real API where it exists (and lock to landscape on phones that allow it);
-   iPhone Safari has no element full screen, so fall back to a fixed overlay that fills the viewport */
-const portrait = matchMedia('(orientation: portrait)');
-function syncFsRot() { board.classList.toggle('fs-rot', board.classList.contains('pseudo-fs') && portrait.matches); }
-portrait.addEventListener?.('change', syncFsRot);
-function setPseudoFs(on) {
-  board.classList.toggle('pseudo-fs', on);
-  document.documentElement.classList.toggle('fs-lock', on);
-  syncFsRot(); // held upright: turn the pitch sideways so it fills the screen like a landscape view
-  setFsUI(on);
-}
-
-/* In full screen the pitch sits between two rails: tools on the left, playback and steps on the right,
-   everything else behind the ⚙ menu. The real controls are moved in (not copied), so their handlers and
-   pressed/disabled states keep working, and put back where they came from on exit. */
-const fsMoved = [];
-function portal(node, target) {
-  const ph = document.createComment('fs');
-  node.before(ph); target.appendChild(node); fsMoved.push([node, ph]);
-}
-function setFsUI(on) {
-  if (on === board.classList.contains('fs')) return;
-  board.classList.toggle('fs', on);
-  if (on) {
-    for (const id of ['toolMove', 'toolRun', 'toolPass', 'toolZone', 'clearDraw']) portal($(id), $('fsTools'));
-    portal($('undoBtn'), $('fsUndo')); portal($('redoBtn'), $('fsUndo'));
-    portal($('playBtn'), $('fsPlay')); portal($('stopBtn'), $('fsPlay'));
-    portal($('addStep'), $('fsAdd'));
-    const groups = document.querySelectorAll('#editorView > .toolbar > .group');
-    for (const g of [groups[1], groups[2], $('boardLayers')]) portal(g, $('fsMenuGroups'));
-    for (const n of [$('speed'), $('loop').closest('label'), $('broadcast').closest('label')]) portal(n, $('fsPlayOpts'));
-    portal($('note'), $('fsStepOpts')); portal($('delStep'), $('fsStepOpts'));
-    portal($('inspector'), board); portal($('toast'), board); // so they show inside the full-screen element
-  } else {
-    while (fsMoved.length) { const [n, ph] = fsMoved.pop(); ph.replaceWith(n); }
-    setFsMenu(false);
-  }
-  updateFsNav();
-}
-function setFsMenu(open) { $('fsMenu').hidden = !open; $('fsMenuBtn').setAttribute('aria-expanded', open); }
+/* full screen (js/fullscreen.js): tools and undo on the left, playback and steps on the right, the rest behind ⚙ */
+fsSetup(board, {
+  fsL1: ['toolMove', 'toolRun', 'toolPass', 'toolZone', 'clearDraw'], fsL2: ['undoBtn', 'redoBtn'],
+  fsR1: ['playBtn', 'stopBtn'], fsR2: ['addStep'],
+  fsM1: [() => document.querySelectorAll('#editorView > .toolbar > .group')[1],
+         () => document.querySelectorAll('#editorView > .toolbar > .group')[2], 'boardLayers'],
+  fsM2: ['speed', () => $('loop').closest('label'), () => $('broadcast').closest('label')],
+  fsM3: ['note', 'delStep'],
+  board: ['inspector'],
+});
 function updateFsNav(i = cur) {
   $('fsCount').textContent = `${i + 1}/${T.frames.length}`;
   $('fsPrev').disabled = i === 0; $('fsNext').disabled = i === T.frames.length - 1;
 }
 $('fsPrev').onclick = () => { if (cur > 0) { stopPlayback(); cur--; render(); } };
 $('fsNext').onclick = () => { if (cur < T.frames.length - 1) { stopPlayback(); cur++; render(); } };
-$('fsMenuBtn').onclick = () => setFsMenu($('fsMenu').hidden);
-$('fsMenuClose').onclick = () => setFsMenu(false);
-$('fsExit').onclick = () => $('fsBtn').click();
-$('fsBtn').onclick = () => {
-  if (board.classList.contains('pseudo-fs')) { setPseudoFs(false); return; }
-  if (document.fullscreenElement) { document.exitFullscreen?.(); return; }
-  const p = board.requestFullscreen?.();
-  if (!p) { setPseudoFs(true); return; }
-  p.then(() => { if (matchMedia('(pointer: coarse)').matches) screen.orientation?.lock?.('landscape').catch(() => {}); })
-   .catch(() => setPseudoFs(true));
-};
-document.addEventListener('fullscreenchange', () => {
-  setFsUI(document.fullscreenElement === board);
-  if (!document.fullscreenElement) screen.orientation?.unlock?.();
-});
 
 /* steps */
 $('addStep').onclick = () => {
@@ -713,7 +657,7 @@ document.addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
   else if (e.key === 'ArrowRight' && cur < T.frames.length - 1) { stopPlayback(); cur++; render(); }
   else if (e.key === 'ArrowLeft' && cur > 0) { stopPlayback(); cur--; render(); }
-  else if (e.key === 'Escape') { if (!$('fsMenu').hidden) setFsMenu(false); else if (board.classList.contains('pseudo-fs')) setPseudoFs(false); else if (playing) stopPlayback(); else select(null); }
+  else if (e.key === 'Escape') { if (playing) stopPlayback(); else select(null); }
   else if (k === 'n') $('addStep').click();
   else if (k === 'm') setTool('move');
   else if (k === 'r') setTool('run');

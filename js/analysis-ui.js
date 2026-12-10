@@ -26,6 +26,7 @@ function openAnalysis() {
   if (A.S) renderScenario(); else showAnalyses();
 }
 function showAnalyses() {
+  fsExit();
   stopA(); A.S = null;
   $('aPlay').hidden = true; $('aList').hidden = false;
   const box = $('aCards'); box.innerHTML = '';
@@ -218,6 +219,11 @@ asvg.addEventListener('click', e => {
 });
 $('aUnfollow').onclick = () => setFollow(A.follow);
 $('aBack').onclick = showAnalyses;
+/* full screen (js/fullscreen.js): analysis layers on the left, playback on the right, phases and notes behind ℹ */
+fsSetup($('aBoard'), {
+  fsL1: ['aLayerBar'], fsR1: ['aPlayBtn'], fsR2: ['aPrev', 'aNext'], fsR3: ['aStepN'],
+  fsM1: ['aPhases', () => document.querySelector('#aPlay .gInfo')], fsStrip: ['aNote'],
+});
 $('aPlayBtn').onclick = () => { if (A.auto) pauseA(); else playA(); };
 $('aNext').onclick = nextA;
 $('aPrev').onclick = prevA;

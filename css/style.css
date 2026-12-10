@@ -295,6 +295,24 @@ html.fs-lock, html.fs-lock body { overflow: hidden; }
 .board.fs .inspector { position: absolute; z-index: 4; top: 8px; left: 50%; right: auto; bottom: auto; transform: translateX(-50%);
   max-width: calc(100% - 16px); flex-wrap: nowrap; padding: 6px 10px; border: 1px solid var(--accent); border-radius: 8px;
   box-shadow: 0 10px 30px -10px rgba(0,0,0,.85); }
+.fsStrip { display: none; }
+/* what each view moves into the rails */
+.fsRail .steps { flex: none; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.fsRail .steps .step { width: 100%; }
+.fsRail .layerGroup { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 6px; }
+.fsRail .layerGroup .label { text-align: center; margin: 0 0 2px; }
+.fsRail .counter { text-align: center; white-space: normal; line-height: 1.3; max-width: 9rem; margin-inline: auto; }
+.fsRail .counter:empty { display: none; }
+.fsMenu .gInfo { background: none; border: none; padding: 0; }
+.fsMenu .aPhases { gap: 6px; }
+/* the step note / turn result, over the bottom of the pitch */
+.board.fs .fsStrip { display: block; position: absolute; z-index: 2; left: 50%; bottom: 10px; transform: translateX(-50%);
+  width: max-content; max-width: min(640px, 62%); pointer-events: none; }
+.board.fs .fsStrip > * { margin: 0; min-height: 0; padding: 6px 12px; border-radius: 8px; font-size: .88rem; line-height: 1.35; text-align: center;
+  background: rgba(8, 20, 14, .8); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border: 1px solid rgba(238,240,228,.15); }
+.board.fs .fsStrip > :empty { display: none; }
+.board.fs .caption:not([hidden]) ~ .fsStrip { display: none; } /* the caption already says it */
+@media (max-height: 460px) { .board.fs .fsStrip > * { font-size: .8rem; padding: 5px 10px; } }
 @media (max-height: 460px) { /* phones sideways: fit seven rows of buttons */
   .board.fs .fsRail { gap: 5px; padding: 6px; }
   .fsRail > div { gap: 5px; }

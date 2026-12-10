@@ -30,7 +30,7 @@ function openGuide() {
   if (G.L) renderLesson(); else showGuide();
 }
 function showGuide() {
-  stopLesson(); G.L = null;
+  fsExit(); stopLesson(); G.L = null;
   $('gLesson').hidden = true; $('gList').hidden = false;
   const P = guideProg(), box = $('gChapters');
   box.innerHTML = '';
@@ -273,6 +273,11 @@ $('gRetake').onclick = () => { G.quiz = { i: 0, done: false, started: true, answ
 $('gQStart').onclick = () => { G.quiz.started = true; renderQuiz(); $('gQuiz').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
 
 $('gBack').onclick = showGuide;
+/* full screen (js/fullscreen.js): step buttons on the left, playback on the right, lesson notes behind ℹ */
+fsSetup($('gBoard'), {
+  fsL1: ['gSteps'], fsR1: ['gPlay'], fsR2: ['gPrev', 'gNext'],
+  fsM1: [() => document.querySelector('#gLesson .gInfo')], fsStrip: ['gNote'],
+});
 $('gPlay').onclick = () => { if (G.auto) pauseG(); else playG(); };
 $('gNext').onclick = nextG;
 $('gPrev').onclick = prevG;
