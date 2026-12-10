@@ -134,6 +134,25 @@
     <div class="boardTools">
       <button id="fsBtn" class="icon" title="Full screen (F)" aria-label="Full screen" data-i18n-title="fullscreenTitle" data-i18n-aria="fullscreen">⛶</button>
     </div>
+    <!-- full screen only: the real controls are moved in here (see setFsUI in board.js) -->
+    <div class="fsRail fsLeft"><div id="fsTools"></div><div class="fsRow" id="fsUndo"></div></div>
+    <div class="fsRail fsRight">
+      <div id="fsPlay"></div>
+      <div class="fsRow fsStepNav">
+        <button id="fsPrev" class="icon" title="Previous step" aria-label="Previous step" data-i18n-title="gPrevTitle" data-i18n-aria="gPrevTitle">◀</button>
+        <span class="counter" id="fsCount"></span>
+        <button id="fsNext" class="icon" title="Next step" aria-label="Next step" data-i18n-title="gNextTitle" data-i18n-aria="gNextTitle">▶</button>
+      </div>
+      <div id="fsAdd"></div>
+      <button id="fsMenuBtn" aria-expanded="false" aria-controls="fsMenu" data-i18n="fsMenu">⚙ Menu</button>
+      <button id="fsExit" data-i18n="fsExit">✕ Exit</button>
+    </div>
+    <div class="fsMenu" id="fsMenu" hidden>
+      <div class="fsMenuHead"><b data-i18n="fsMenuTitle">Board settings</b><button id="fsMenuClose" class="icon" aria-label="Close" data-i18n-aria="close">✕</button></div>
+      <div id="fsMenuGroups"></div>
+      <div class="group" id="fsPlayOpts"></div>
+      <div class="group" id="fsStepOpts"></div>
+    </div>
   </div>
 
   <div class="timeline">

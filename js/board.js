@@ -242,6 +242,7 @@ function render() {
   $('homeForm').value = T.home; $('awayForm').value = T.away;
   $('note').value = f.note || '';
   $('counter').textContent = t('stepCount', { n: cur + 1, total: T.frames.length });
+  updateFsNav();
   $('progressBar').style.width = T.frames.length > 1 ? `${cur / (T.frames.length - 1) * 100}%` : '0%';
   $('delStep').disabled = T.frames.length < 2;
   const s = $('steps'); s.innerHTML = '';
@@ -452,7 +453,46 @@ function setPseudoFs(on) {
   board.classList.toggle('pseudo-fs', on);
   document.documentElement.classList.toggle('fs-lock', on);
   syncFsRot(); // held upright: turn the pitch sideways so it fills the screen like a landscape view
+  setFsUI(on);
 }
+
+/* In full screen the pitch sits between two rails: tools on the left, playback and steps on the right,
+   everything else behind the ⚙ menu. The real controls are moved in (not copied), so their handlers and
+   pressed/disabled states keep working, and put back where they came from on exit. */
+const fsMoved = [];
+function portal(node, target) {
+  const ph = document.createComment('fs');
+  node.before(ph); target.appendChild(node); fsMoved.push([node, ph]);
+}
+function setFsUI(on) {
+  if (on === board.classList.contains('fs')) return;
+  board.classList.toggle('fs', on);
+  if (on) {
+    for (const id of ['toolMove', 'toolRun', 'toolPass', 'toolZone', 'clearDraw']) portal($(id), $('fsTools'));
+    portal($('undoBtn'), $('fsUndo')); portal($('redoBtn'), $('fsUndo'));
+    portal($('playBtn'), $('fsPlay')); portal($('stopBtn'), $('fsPlay'));
+    portal($('addStep'), $('fsAdd'));
+    const groups = document.querySelectorAll('#editorView > .toolbar > .group');
+    for (const g of [groups[1], groups[2], $('boardLayers')]) portal(g, $('fsMenuGroups'));
+    for (const n of [$('speed'), $('loop').closest('label'), $('broadcast').closest('label')]) portal(n, $('fsPlayOpts'));
+    portal($('note'), $('fsStepOpts')); portal($('delStep'), $('fsStepOpts'));
+    portal($('inspector'), board); portal($('toast'), board); // so they show inside the full-screen element
+  } else {
+    while (fsMoved.length) { const [n, ph] = fsMoved.pop(); ph.replaceWith(n); }
+    setFsMenu(false);
+  }
+  updateFsNav();
+}
+function setFsMenu(open) { $('fsMenu').hidden = !open; $('fsMenuBtn').setAttribute('aria-expanded', open); }
+function updateFsNav(i = cur) {
+  $('fsCount').textContent = `${i + 1}/${T.frames.length}`;
+  $('fsPrev').disabled = i === 0; $('fsNext').disabled = i === T.frames.length - 1;
+}
+$('fsPrev').onclick = () => { if (cur > 0) { stopPlayback(); cur--; render(); } };
+$('fsNext').onclick = () => { if (cur < T.frames.length - 1) { stopPlayback(); cur++; render(); } };
+$('fsMenuBtn').onclick = () => setFsMenu($('fsMenu').hidden);
+$('fsMenuClose').onclick = () => setFsMenu(false);
+$('fsExit').onclick = () => $('fsBtn').click();
 $('fsBtn').onclick = () => {
   if (board.classList.contains('pseudo-fs')) { setPseudoFs(false); return; }
   if (document.fullscreenElement) { document.exitFullscreen?.(); return; }
@@ -461,7 +501,10 @@ $('fsBtn').onclick = () => {
   p.then(() => { if (matchMedia('(pointer: coarse)').matches) screen.orientation?.lock?.('landscape').catch(() => {}); })
    .catch(() => setPseudoFs(true));
 };
-document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) screen.orientation?.unlock?.(); });
+document.addEventListener('fullscreenchange', () => {
+  setFsUI(document.fullscreenElement === board);
+  if (!document.fullscreenElement) screen.orientation?.unlock?.();
+});
 
 /* steps */
 $('addStep').onclick = () => {
@@ -511,6 +554,7 @@ function showCaption(i) {
 function markPlaying(i, frac = 0) {
   [...$('steps').children].forEach((b, j) => b.classList.toggle('active', j === i));
   $('counter').textContent = t('stepCount', { n: i + 1, total: T.frames.length });
+  updateFsNav(i);
   $('progressBar').style.width = `${(i + frac) / (T.frames.length - 1) * 100}%`;
 }
 function showStep(i) { placeTokens(T.frames[i]); drawMarks(T.frames[i], true); showCaption(i); markPlaying(i); }
@@ -669,7 +713,7 @@ document.addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
   else if (e.key === 'ArrowRight' && cur < T.frames.length - 1) { stopPlayback(); cur++; render(); }
   else if (e.key === 'ArrowLeft' && cur > 0) { stopPlayback(); cur--; render(); }
-  else if (e.key === 'Escape') { if (board.classList.contains('pseudo-fs')) setPseudoFs(false); else if (playing) stopPlayback(); else select(null); }
+  else if (e.key === 'Escape') { if (!$('fsMenu').hidden) setFsMenu(false); else if (board.classList.contains('pseudo-fs')) setPseudoFs(false); else if (playing) stopPlayback(); else select(null); }
   else if (k === 'n') $('addStep').click();
   else if (k === 'm') setTool('move');
   else if (k === 'r') setTool('run');

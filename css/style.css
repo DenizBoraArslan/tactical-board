@@ -82,8 +82,6 @@ button:disabled { opacity: .4; cursor: default; }
 .board.broadcast > svg { transform: rotateX(34deg) scale(.9) translateY(-2%); }
 svg#pitch.tool-move .tok { cursor: grab; }
 svg#pitch.tool-draw { cursor: crosshair; }
-.board:fullscreen { display: grid; place-items: center; border: none; border-radius: 0; }
-.board:fullscreen svg#pitch { width: auto; max-width: 100vw; height: 100vh; }
 .caption { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); max-width: calc(100% - 24px);
   background: rgba(8, 20, 14, .72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
   border: 1px solid rgba(238,240,228,.15); color: var(--chalk); padding: 7px 16px; border-radius: 999px;
@@ -274,6 +272,35 @@ html.fs-lock, html.fs-lock body { overflow: hidden; }
   padding: 0 env(safe-area-inset-bottom, 0px) 0 env(safe-area-inset-top, 0px); }
 .board.pseudo-fs.fs-rot .boardTools { right: calc(10px + env(safe-area-inset-bottom, 0px)); bottom: 10px; }
 
+/* ---------- full-screen board: pitch in the middle, controls on rails either side ---------- */
+.fsRail, .fsMenu { display: none; }
+.board.fs { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "left pitch right";
+  place-items: stretch; border: none; border-radius: 0; background: var(--ground); }
+.board.fs > svg { grid-area: pitch; width: 100%; height: 100%; max-height: none; min-height: 0; }
+.board.fs .boardTools { display: none; }
+.board.fs .fsRail { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 8px; overflow-y: auto; }
+.board.fs .fsLeft { grid-area: left; }
+.board.fs .fsRight { grid-area: right; }
+.fsRail > div { display: flex; flex-direction: column; gap: 6px; }
+.fsRail > .fsRow { flex-direction: row; align-items: center; }
+.fsRail button { width: 100%; justify-content: center; }
+.fsRail .fsRow button { flex: 1; width: auto; }
+.fsStepNav .counter { flex: none; min-width: 2.6em; text-align: center; }
+.board.fs .fsMenu:not([hidden]) { display: grid; align-content: start; gap: 14px; position: absolute; z-index: 3; top: 0; right: 0; bottom: 0;
+  width: min(360px, 88%); overflow-y: auto; padding: 12px 14px; background: var(--panel); border-left: 1px solid var(--line);
+  box-shadow: -18px 0 40px -18px rgba(0,0,0,.85); animation: fadeIn .2s ease-out; }
+.fsMenuHead { display: flex; justify-content: space-between; align-items: center; font: 800 1.05rem/1 var(--display); text-transform: uppercase; letter-spacing: .03em; }
+.fsMenu .group { flex-wrap: wrap; }
+.fsMenu #note { flex: 1 1 100%; }
+.board.fs .inspector { position: absolute; z-index: 4; top: 8px; left: 50%; right: auto; bottom: auto; transform: translateX(-50%);
+  max-width: calc(100% - 16px); flex-wrap: nowrap; padding: 6px 10px; border: 1px solid var(--accent); border-radius: 8px;
+  box-shadow: 0 10px 30px -10px rgba(0,0,0,.85); }
+@media (max-height: 460px) { /* phones sideways: fit seven rows of buttons */
+  .board.fs .fsRail { gap: 5px; padding: 6px; }
+  .fsRail > div { gap: 5px; }
+  .board.fs .fsRail button { padding: 6px 10px; font-size: .85rem; min-height: 36px; }
+}
+
 /* ---------- touch screens: bigger targets, no keyboard hints ---------- */
 @media (pointer: coarse) {
   .hit { r: 3.8px; }          /* invisible grab area around each player */
@@ -345,5 +372,5 @@ html.fs-lock, html.fs-lock body { overflow: hidden; }
 
 /* ---------- phones held sideways: fit the whole pitch on screen ---------- */
 @media (orientation: landscape) and (max-height: 520px) {
-  .board:not(:fullscreen) > svg { max-height: calc(100vh - 20px); max-height: calc(100svh - 20px); }
+  .board:not(.fs) > svg { max-height: calc(100vh - 20px); max-height: calc(100svh - 20px); }
 }
