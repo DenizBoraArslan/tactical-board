@@ -1,0 +1,390 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Touchline Tactics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+
+<div class="app">
+  <header>
+    <div class="brand"><h1>Touch<em>line</em></h1><span data-i18n="tagline">Draw a move. Play it back.</span></div>
+    <div class="headNav">
+      <nav class="modes" aria-label="Mode" data-i18n-aria="modeAria">
+        <button id="modeBoard" data-mode="board" aria-pressed="true" data-i18n="modeBoard">Board</button>
+        <button id="modeGuide" data-mode="guide" aria-pressed="false" data-i18n="modeGuide">Guide</button>
+        <button id="modeAnalysis" data-mode="analysis" aria-pressed="false" data-i18n="modeAnalysis">Analysis</button>
+        <button id="modeChallenge" data-mode="challenge" aria-pressed="false" data-i18n="modeChallenge">Challenges</button>
+      </nav>
+      <nav class="modes lang" aria-label="Language" data-i18n-aria="langAria">
+        <button data-lang="en" aria-pressed="true" lang="en" title="English">EN</button>
+        <button data-lang="tr" aria-pressed="false" lang="tr" title="Türkçe">TR</button>
+      </nav>
+    </div>
+    <div class="file">
+      <input type="text" id="tacticName" aria-label="Tactic name" data-i18n-aria="tacticNameAria" value="">
+      <button id="saveBtn" class="primary" data-i18n="save">Save</button>
+      <select id="library" aria-label="Open a saved tactic" data-i18n-aria="libraryAria"></select>
+      <button id="newBtn" data-i18n="new">New</button>
+      <button id="shareBtn" data-i18n="share">Share</button>
+      <span id="delWrap"><button id="delBtn" data-i18n="delete">Delete</button></span>
+    </div>
+  </header>
+
+  <div id="editorView" class="view">
+  <section class="share" id="sharePanel" hidden>
+    <h2 data-i18n="shareTitle">Share a tactic</h2>
+    <p data-i18n="shareText">Copy this code and send it to a teammate. They paste it into the box below on their own board to open the same tactic.</p>
+    <textarea id="shareCode" readonly aria-label="Tactic code" data-i18n-aria="shareCodeAria"></textarea>
+    <div class="trow"><button id="copyCode" class="primary" data-i18n="copyCode">Copy code</button><button id="closeShare" data-i18n="close">Close</button></div>
+    <textarea id="importCode" placeholder="Paste a tactic code here (starts with TL1.)" aria-label="Paste a tactic code" data-i18n-ph="importPh" data-i18n-aria="importAria"></textarea>
+    <div class="trow"><button id="loadCode" data-i18n="loadCode">Open pasted tactic</button></div>
+  </section>
+
+  <div class="toolbar">
+    <div class="group">
+      <span class="label" data-i18n="tool">Tool</span>
+      <button id="toolMove" aria-pressed="true" title="Drag players and the ball. Tap a player to rename (M)" data-i18n-title="moveTitle" data-i18n="move">Move</button>
+      <button id="toolRun" aria-pressed="false" title="Draw a dashed arrow for a run (R)" data-i18n-title="runTitle" data-i18n="run">Run</button>
+      <button id="toolPass" aria-pressed="false" title="Draw a solid arrow for a pass (P)" data-i18n-title="passTitle" data-i18n="pass">Pass</button>
+      <button id="toolZone" aria-pressed="false" title="Shade an area of the pitch (Z)" data-i18n-title="zoneTitle" data-i18n="zone">Zone</button>
+      <button id="clearDraw" title="Remove arrows and zones on this step" data-i18n-title="clearTitle" data-i18n="clear">Clear</button>
+      <button id="undoBtn" class="icon" title="Undo (Ctrl+Z)" aria-label="Undo" data-i18n-title="undoTitle" data-i18n-aria="undo">↶</button>
+      <button id="redoBtn" class="icon" title="Redo (Ctrl+Y)" aria-label="Redo" data-i18n-title="redoTitle" data-i18n-aria="redo">↷</button>
+    </div>
+    <div class="group">
+      <input type="color" id="homeKit" aria-label="Home kit colour" title="Home kit colour" data-i18n-aria="homeKit" data-i18n-title="homeKit">
+      <select id="homeForm" aria-label="Home formation" data-i18n-aria="homeForm"></select>
+      <span class="label" data-i18n="vs">vs</span>
+      <input type="color" id="awayKit" aria-label="Away kit colour" title="Away kit colour" data-i18n-aria="awayKit" data-i18n-title="awayKit">
+      <select id="awayForm" aria-label="Away formation" data-i18n-aria="awayForm"></select>
+    </div>
+    <div class="group">
+      <select id="pitchTheme" aria-label="Pitch style" data-i18n-aria="pitchStyle">
+        <option value="grass" data-i18n="grass">Grass</option>
+        <option value="floodlit" data-i18n="floodlit">Floodlit night</option>
+        <option value="chalk" data-i18n="chalk">Chalkboard</option>
+        <option value="blueprint" data-i18n="blueprint">Blueprint</option>
+      </select>
+      <label class="toggle"><input type="checkbox" id="showAway" checked> <span data-i18n="opponents">Opponents</span></label>
+      <label class="toggle"><input type="checkbox" id="showGhost" checked> <span data-i18n="prevStep">Previous step</span></label>
+      <label class="toggle"><input type="checkbox" id="showNames" checked> <span data-i18n="names">Names</span></label>
+    </div>
+      <div class="group layerGroup" id="boardLayers">
+        <span class="label" data-i18n="layersLabel">Analysis</span>
+        <button data-layer="shape" aria-pressed="false" data-i18n="lyShape">Team shape</button>
+        <button data-layer="passes" aria-pressed="false" data-i18n="lyPasses">Pass network</button>
+        <button data-layer="compact" aria-pressed="false" data-i18n="lyCompact">Compactness</button>
+        <button data-layer="numbers" aria-pressed="false" data-i18n="lyNumbers">Around the ball</button>
+        <button data-layer="trail" aria-pressed="false" data-i18n="lyTrail" data-i18n-title="lyTrailTitle">Player trail</button>
+      </div>
+  </div>
+
+  <div class="inspector" id="inspector" hidden>
+    <span class="label" id="pTeam">Player</span>
+    <input type="text" id="pNum" maxlength="2" inputmode="numeric" aria-label="Shirt number" data-i18n-aria="shirtAria">
+    <input type="text" id="pName" maxlength="16" placeholder="Name or role" aria-label="Player name" data-i18n-ph="pNamePh" data-i18n-aria="pNameAria">
+    <button id="pDone" data-i18n="done">Done</button>
+  </div>
+
+  <div class="board" id="board" data-pitch="grass">
+    <svg id="pitch" class="tool-move" viewBox="-3 -3 111 74" role="img" aria-label="Football pitch" data-i18n-aria="pitchAria">
+      <defs>
+        <marker id="headRun" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+          <path class="head-run" d="M0,0 L10,5 L0,10 z"/>
+        </marker>
+        <marker id="headPass" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+          <path class="head-pass" d="M0,0 L10,5 L0,10 z"/>
+        </marker>
+        <radialGradient id="vig" cx="50%" cy="45%" r="70%">
+          <stop offset="0%" style="stop-color: var(--vig-in)"/>
+          <stop offset="55%" style="stop-color: rgba(0,0,0,0)"/>
+          <stop offset="100%" style="stop-color: var(--vig-out)"/>
+        </radialGradient>
+      </defs>
+      <g id="turf"></g>
+      <g id="lines" fill="none" stroke-width=".3" opacity=".85">
+        <rect x="0" y="0" width="105" height="68"/>
+        <line x1="52.5" y1="0" x2="52.5" y2="68"/>
+        <circle cx="52.5" cy="34" r="9.15"/>
+        <rect x="0" y="13.84" width="16.5" height="40.32"/>
+        <rect x="88.5" y="13.84" width="16.5" height="40.32"/>
+        <rect x="0" y="24.84" width="5.5" height="18.32"/>
+        <rect x="99.5" y="24.84" width="5.5" height="18.32"/>
+        <rect x="-2" y="30.34" width="2" height="7.32"/>
+        <rect x="105" y="30.34" width="2" height="7.32"/>
+        <path d="M16.5,26.69 A9.15,9.15 0 0 1 16.5,41.31"/>
+        <path d="M88.5,26.69 A9.15,9.15 0 0 0 88.5,41.31"/>
+        <path d="M0,1 A1,1 0 0 0 1,0 M104,0 A1,1 0 0 0 105,1 M0,67 A1,1 0 0 1 1,68 M104,68 A1,1 0 0 1 105,67"/>
+        <g stroke="none"><circle class="spot" cx="52.5" cy="34" r=".4"/><circle class="spot" cx="11" cy="34" r=".4"/><circle class="spot" cx="94" cy="34" r=".4"/></g>
+      </g>
+      <rect x="-3" y="-3" width="111" height="74" fill="url(#vig)" pointer-events="none"/>
+      <g id="zones"></g>
+      <g id="ghost"></g>
+      <g id="trails"></g>
+      <g id="arrows"></g>
+      <g id="layers" class="layers"></g>
+      <g id="tokens"></g>
+    </svg>
+    <div class="caption" id="caption" hidden></div>
+    <div class="boardTools">
+      <button id="fsBtn" class="icon" title="Full screen (F)" aria-label="Full screen" data-i18n-title="fullscreenTitle" data-i18n-aria="fullscreen">⛶</button>
+    </div>
+  </div>
+
+  <div class="timeline">
+    <div class="trow">
+      <button id="playBtn" class="primary" title="Play the whole move (Space)">▶ Play</button>
+      <button id="stopBtn" title="Stop and edit the step you reached (Esc)" data-i18n-title="stopTitle" data-i18n="stop" hidden>■ Stop</button>
+      <select id="speed" aria-label="Playback speed" data-i18n-aria="speedAria">
+        <option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option>
+      </select>
+      <label class="toggle"><input type="checkbox" id="loop"> <span data-i18n="loop">Loop</span></label>
+      <label class="toggle"><input type="checkbox" id="broadcast" checked> <span data-i18n="tvCamera">TV camera</span></label>
+      <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+      <span class="counter" id="counter"></span>
+    </div>
+    <div class="trow">
+      <span class="label" data-i18n="steps">Steps</span>
+      <div class="steps" id="steps"></div>
+      <button id="addStep" title="Copy this step as the next one, then move players (N)" data-i18n-title="addStepTitle" data-i18n="addStep">+ Add step</button>
+      <button id="delStep" data-i18n="delStep">Remove step</button>
+    </div>
+    <div class="trow">
+      <input type="text" id="note" placeholder="What happens in this step? e.g. 8 plays it wide to 7" aria-label="Step note" data-i18n-ph="notePh" data-i18n-aria="noteAria">
+    </div>
+    <p class="help" data-i18n-html="boardHelp"><b>How it works:</b> set formations and kit colours, drag players and the ball, then press <b>+ Add step</b> and move them again. <b>Play</b> animates between steps; long passes are lifted into the air. Tap a player to give them a name. Keys: <kbd>Space</kbd> play / pause, <kbd>Esc</kbd> stop, <kbd>←</kbd><kbd>→</kbd> steps, <kbd>N</kbd> new step, <kbd>M</kbd><kbd>R</kbd><kbd>P</kbd><kbd>Z</kbd> tools, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo, <kbd>F</kbd> full screen.</p>
+  </div>
+  </div>
+
+  <div id="guideView" class="view" hidden>
+    <section class="chLevels" id="gList">
+      <div class="chHead"><h2 data-i18n="guideTitle">Guide</h2><span class="counter" id="gTotal"></span></div>
+      <div class="progress gProgress" aria-hidden="true"><i id="gTotalBar"></i></div>
+      <p class="help" data-i18n-html="guideIntro"></p>
+      <div id="gChapters" class="chLevels"></div>
+    </section>
+
+    <section id="gLesson" class="view" hidden>
+      <div class="toolbar chbar">
+        <div class="group">
+          <button id="gBack" data-i18n="backGuide" data-i18n-title="backGuideTitle">← Guide</button>
+          <div class="chTitle"><span class="label" id="gNum"></span><b id="gName"></b></div>
+        </div>
+        <span class="counter" id="gCounter"></span>
+      </div>
+      <div class="gLayout">
+        <div class="gMain">
+          <div class="board" id="gBoard" data-pitch="grass">
+            <svg id="gpitch" viewBox="-3 -3 111 74" role="img" aria-label="Lesson pitch" data-i18n-aria="gpitchAria">
+              <defs>
+                <marker id="gHeadRun" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+                  <path class="head-run" d="M0,0 L10,5 L0,10 z"/>
+                </marker>
+                <marker id="gHeadPass" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+                  <path class="head-pass" d="M0,0 L10,5 L0,10 z"/>
+                </marker>
+                <radialGradient id="gVig" cx="50%" cy="45%" r="70%">
+                  <stop offset="0%" style="stop-color: var(--vig-in)"/>
+                  <stop offset="55%" style="stop-color: rgba(0,0,0,0)"/>
+                  <stop offset="100%" style="stop-color: var(--vig-out)"/>
+                </radialGradient>
+              </defs>
+              <g id="gTurf"></g>
+              <g id="gLines"></g>
+              <rect x="-3" y="-3" width="111" height="74" fill="url(#gVig)" pointer-events="none"/>
+              <g id="gZones"></g>
+              <g id="gArrows"></g>
+              <g id="gTokens"></g>
+            </svg>
+          </div>
+          <div class="timeline">
+            <div class="trow">
+              <button id="gPrev" class="icon" data-i18n-title="gPrevTitle" data-i18n-aria="gPrevTitle">◀</button>
+              <button id="gPlay" class="primary"></button>
+              <button id="gNext" class="icon" data-i18n-title="gNextTitle" data-i18n-aria="gNextTitle">▶</button>
+              <div class="steps" id="gSteps"></div>
+            </div>
+            <p class="gNote" id="gNote" aria-live="polite"></p>
+          </div>
+          <section class="gQuiz" id="gQuiz" hidden>
+            <div class="chHead"><h3 data-i18n="quizTitle">Test yourself</h3><span class="counter" id="gQNum"></span></div>
+            <p class="gQ" id="gQText"></p>
+            <div class="gOpts" id="gOpts"></div>
+            <p class="gWhy" id="gWhy" aria-live="polite" hidden></p>
+            <div class="trow">
+              <button id="gQStart" class="primary" data-i18n="quizStart">Start the quiz</button>
+              <button id="gQNext" class="primary" hidden></button>
+              <span id="gAfter" class="trow" hidden><button id="gNextLesson" class="primary"></button><button id="gRetake" data-i18n="retakeQuiz">Take the quiz again</button></span>
+            </div>
+          </section>
+        </div>
+        <aside class="gInfo">
+          <section><h3 data-i18n="principle"></h3><p id="gIdea"></p></section>
+          <section class="coach"><h3 data-i18n="coachNote"></h3><p id="gCoach"></p></section>
+          <section><h3 data-i18n="keyPoints"></h3><ul id="gPoints"></ul></section>
+          <section><h3 data-i18n="mistake"></h3><p id="gMistake"></p></section>
+          <section class="drill"><h3 data-i18n="drill"></h3><p id="gDrill"></p></section>
+          <section id="gWhoSec"><h3 data-i18n="whoUsed"></h3><p id="gWho"></p></section>
+          <div class="trow"><button id="gTry" class="primary"></button><button id="gToBoard" data-i18n="openOnBoard"></button></div>
+        </aside>
+      </div>
+    </section>
+  </div>
+
+  <div id="analysisView" class="view" hidden>
+    <section class="chLevels" id="aList">
+      <div class="chHead"><h2 data-i18n="anTitle">Analysis</h2></div>
+      <p class="help" data-i18n-html="anIntro"></p>
+      <div id="aCards" class="lvls aCards"></div>
+    </section>
+
+    <section id="aPlay" class="view" hidden>
+      <div class="toolbar chbar">
+        <div class="group">
+          <button id="aBack" data-i18n="anBack" data-i18n-title="anBackTitle">← Analysis</button>
+          <div class="chTitle"><span class="label" id="aPhase"></span><b id="aName"></b></div>
+        </div>
+        <span class="counter" id="aCounter"></span>
+      </div>
+      <div class="gLayout">
+        <div class="gMain">
+          <div class="board" id="aBoard" data-pitch="grass">
+            <svg id="apitch" viewBox="-3 -3 111 74" role="img" aria-label="Analysis pitch" data-i18n-aria="apitchAria">
+              <defs>
+                <marker id="aHeadRun" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+                  <path class="head-run" d="M0,0 L10,5 L0,10 z"/>
+                </marker>
+                <marker id="aHeadPass" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+                  <path class="head-pass" d="M0,0 L10,5 L0,10 z"/>
+                </marker>
+                <radialGradient id="aVig" cx="50%" cy="45%" r="70%">
+                  <stop offset="0%" style="stop-color: var(--vig-in)"/>
+                  <stop offset="55%" style="stop-color: rgba(0,0,0,0)"/>
+                  <stop offset="100%" style="stop-color: var(--vig-out)"/>
+                </radialGradient>
+              </defs>
+              <g id="aTurf"></g>
+              <g id="aLines"></g>
+              <rect x="-3" y="-3" width="111" height="74" fill="url(#aVig)" pointer-events="none"/>
+              <g id="aZones"></g>
+              <g id="aArrows"></g>
+              <g id="aLayers" class="layers"></g>
+              <g id="aTokens"></g>
+            </svg>
+          </div>
+          <div class="timeline">
+            <div class="trow">
+              <button id="aPrev" class="icon" data-i18n-title="gPrevTitle" data-i18n-aria="gPrevTitle">◀</button>
+              <button id="aPlayBtn" class="primary"></button>
+              <button id="aNext" class="icon" data-i18n-title="gNextTitle" data-i18n-aria="gNextTitle">▶</button>
+              <span class="counter" id="aStepN"></span>
+            </div>
+            <div class="aPhases" id="aPhases"></div>
+            <p class="gNote" id="aNote" aria-live="polite"></p>
+            <div class="trow layerGroup" id="aLayerBar"><span class="label" data-i18n="layersLabel">Analysis</span><button data-alayer="shape" aria-pressed="false" data-i18n="lyShape"></button><button data-alayer="passes" aria-pressed="false" data-i18n="lyPasses"></button><button data-alayer="compact" aria-pressed="false" data-i18n="lyCompact"></button><button data-alayer="numbers" aria-pressed="false" data-i18n="lyNumbers"></button><button data-alayer="trail" aria-pressed="false" data-i18n="lyTrail"></button></div>
+          </div>
+        </div>
+        <aside class="gInfo">
+          <section><h3 data-i18n="anThisStep"></h3><dl class="aUnits" id="aUnits"></dl></section>
+          <section class="coach"><h3 data-i18n="anFollow"></h3><p class="aFollowName" id="aFollowName"></p><p id="aFollowText"></p>
+            <div class="trow"><button id="aUnfollow" data-i18n="anStopFollow" hidden></button></div></section>
+          <section><h3 data-i18n="anAbout"></h3><p id="aIntro"></p></section>
+          <div class="trow"><button id="aToBoard" data-i18n="openOnBoard"></button></div>
+        </aside>
+      </div>
+    </section>
+  </div>
+
+  <div id="challengeView" class="view" hidden>
+    <section class="chLevels" id="chLevels">
+      <div class="chHead"><h2 data-i18n="chTitle">Challenges</h2><span class="counter" id="chTotal"></span></div>
+      <p class="help" data-i18n-html="chIntro">20 match situations, played one turn at a time like chess. Each turn you make up to two runs and one ball action, then the opponents respond. Solve a level in par for <b>three stars</b>. Finishing a level unlocks the next.</p>
+      <div id="chList" class="chLevels"></div>
+    </section>
+
+    <section id="chPlay" hidden>
+      <div class="toolbar chbar">
+        <div class="group">
+          <button id="chBack" title="Back to the level list (Esc)" data-i18n-title="backTitle" data-i18n="back">← Levels</button>
+          <div class="chTitle"><span class="label" id="chNum"></span><b id="chName"></b></div>
+        </div>
+        <span class="chGoal" id="chGoal"></span>
+        <span class="counter" id="chTurn"></span>
+      </div>
+
+      <div class="board" id="cBoard" data-pitch="grass">
+        <svg id="cpitch" viewBox="-3 -3 111 74" role="img" aria-label="Challenge pitch" data-i18n-aria="cpitchAria">
+          <defs>
+            <marker id="cHeadRun" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+              <path class="head-run" d="M0,0 L10,5 L0,10 z"/>
+            </marker>
+            <marker id="cHeadPass" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+              <path class="head-pass" d="M0,0 L10,5 L0,10 z"/>
+            </marker>
+            <radialGradient id="cVig" cx="50%" cy="45%" r="70%">
+              <stop offset="0%" style="stop-color: var(--vig-in)"/>
+              <stop offset="55%" style="stop-color: rgba(0,0,0,0)"/>
+              <stop offset="100%" style="stop-color: var(--vig-out)"/>
+            </radialGradient>
+            <clipPath id="cBoxClip"><rect x="88.5" y="13.84" width="16.5" height="40.32"/></clipPath>
+          </defs>
+          <g id="cTurf"></g>
+          <g id="cLines"></g>
+          <rect x="-3" y="-3" width="111" height="74" fill="url(#cVig)" pointer-events="none"/>
+          <g id="cZone"></g>
+          <g id="cReach"></g>
+          <g id="cPlan"></g>
+          <g id="cTokens"></g>
+        </svg>
+        <div class="caption" id="cCaption" hidden></div>
+        <div class="chResult" id="chResult" hidden>
+          <div class="chCard" id="chCard" role="dialog" aria-labelledby="chResTitle">
+            <h2 id="chResTitle"></h2>
+            <div class="stars" id="chResStars"></div>
+            <p id="chResText"></p>
+            <div class="trow" id="chResBtns"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="timeline">
+        <div class="trow">
+          <button id="chPlayTurn" class="primary" title="Play this turn (Enter)" data-i18n-title="playTurnTitle" data-i18n="playTurn">▶ Play turn</button>
+          <button id="chShoot" title="Shoot at goal this turn (S)" data-i18n-title="shootTitle" data-i18n="shoot">Shoot</button>
+          <button id="chClear" title="Clear the moves you set up this turn" data-i18n-title="clearMovesTitle" data-i18n="clearMoves">Clear moves</button>
+          <button id="chUndo" title="Take back the last turn (Ctrl+Z)" data-i18n-title="takeBackTitle" data-i18n="takeBack">↶ Take back</button>
+          <button id="chRestart" title="Start this level again" data-i18n-title="restartTitle" data-i18n="restart">Restart</button>
+          <button id="chHint" title="Get a hint (H)" data-i18n-title="hintTitle">Hint</button>
+          <span class="counter" id="chPlan"></span>
+        </div>
+        <p class="chLog" id="chLog" aria-live="polite"></p>
+        <p class="help" data-i18n-html="chHelp"><b>Your turn:</b> drag up to two teammates to make runs (8 m). Then pick one ball action: <b>tap a teammate</b> to pass to where their run ends (up to 35 m; over 22 m it goes in the air), <b>drag the player on the ball</b> to dribble (5 m), or <b>tap the goal</b> to shoot (from within 25 m). Press <b>Play turn</b>.<br>
+        <b>Their turn:</b> a defender whose <b>red circle</b> covers your player on the ball wins it. Otherwise the nearest one presses and the rest mark your players. Passes are cut out by defenders near the line of the pass. Offside is judged from where the receiver <b>starts</b> the turn. Keys: <kbd>Enter</kbd> play turn, <kbd>Ctrl</kbd>+<kbd>Z</kbd> take back, <kbd>S</kbd> shoot, <kbd>H</kbd> hint.</p>
+      </div>
+    </section>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="js/i18n.js"></script>
+<script src="js/layers.js"></script>
+<script src="js/board.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/challenges.js"></script>
+<script src="js/lessons.js"></script>
+<script src="js/lessons/1-build-up.js"></script>
+<script src="js/lessons/2-midfield.js"></script>
+<script src="js/lessons/3-settled-attack.js"></script>
+<script src="js/lessons/4-final-third.js"></script>
+<script src="js/lessons/5-defending.js"></script>
+<script src="js/lessons/6-transitions.js"></script>
+<script src="js/lessons/7-set-pieces.js"></script>
+<script src="js/guide.js"></script>
+<script src="js/analysis.js"></script>
+<script src="js/analysis/1-goal-to-goal.js"></script>
+<script src="js/analysis/2-counter-from-corner.js"></script>
+<script src="js/analysis/3-defending-block.js"></script>
+<script src="js/analysis-ui.js"></script>
+<script src="js/app.js"></script>
