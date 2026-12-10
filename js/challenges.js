@@ -85,6 +85,7 @@ const ctok = {};
 let cBallBody, cBallShadow;
 function cTok(parent, key, side, label, gk, cls = 'tok') {
   const t = el('g', { class: cls, 'data-k': key }, parent);
+  el('circle', { r: 2.3, class: 'hit', fill: 'transparent' }, t); // grows on touch screens (CSS)
   el('circle', { r: 2.45, fill: 'rgba(0,0,0,.3)', cx: .4, cy: .55 }, t);
   el('circle', { r: 2.4, class: 'carry-ring' }, t);
   const fill = gk ? '#4cc38a' : `var(--kit-${side})`, ink = gk ? '#1a1a10' : `var(--kit-${side}-ink)`;
@@ -101,6 +102,7 @@ function buildCTokens() {
   C.L.opp.forEach((p, i) => { ctok['o' + i] = cTok(g, 'o' + i, 'a', p[2], CE.isGK(C.L, i)); });
   C.L.me.forEach((p, i) => { ctok['m' + i] = cTok(g, 'm' + i, 'h', p[2], false); });
   const b = el('g', { class: 'tok', 'data-k': 'ball' }, g);
+  el('circle', { r: 1.2, class: 'hit hit-ball', fill: 'transparent' }, b);
   cBallShadow = el('ellipse', { rx: 1.1, ry: .75, cx: .35, cy: .55, fill: 'rgba(0,0,0,.4)' }, b);
   cBallBody = el('g', {}, b);
   el('circle', { r: 1.15, fill: '#ffffff', stroke: '#1a1a1a', 'stroke-width': .2 }, cBallBody);

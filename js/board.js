@@ -148,6 +148,7 @@ function buildTokens() {
   const g = $('tokens'); g.innerHTML = '';
   const mk = (key, side, gk, p) => {
     const t = el('g', { class: 'tok', 'data-k': key }, g);
+    el('circle', { r: 2.3, class: 'hit', fill: 'transparent' }, t); // grows on touch screens (CSS)
     el('circle', { r: 2.45, fill: 'rgba(0,0,0,.3)', cx: .4, cy: .55 }, t);
     el('circle', { r: 2.4, class: 'carry-ring' }, t);
     el('circle', { r: 3.1, class: 'ring sel-ring' }, t);
@@ -168,6 +169,7 @@ function buildTokens() {
   T.ap.forEach((p, i) => mk('a' + i, 'a', i === 0, p));
   T.hp.forEach((p, i) => mk('h' + i, 'h', i === 0, p));
   const b = el('g', { class: 'tok', 'data-k': 'ball' }, g);
+  el('circle', { r: 1.2, class: 'hit hit-ball', fill: 'transparent' }, b);
   ballShadow = el('ellipse', { rx: 1.1, ry: .75, cx: .35, cy: .55, fill: 'rgba(0,0,0,.4)' }, b);
   ballBody = el('g', {}, b);
   el('circle', { r: 1.15, fill: '#ffffff', stroke: '#1a1a1a', 'stroke-width': .2 }, ballBody);
@@ -304,8 +306,18 @@ $('pDone').onclick = () => select(null);
 
 /* ---------- pointer: drag + draw ---------- */
 function pt(e) {
-  const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
-  const q = p.matrixTransform(svg.getScreenCTM().inverse());
+  let q;
+  if (board.classList.contains('fs-rot')) {
+    // the board is turned 90° by CSS (iPhone full screen held upright): map the touch back by hand,
+    // since browsers disagree on whether getScreenCTM includes CSS transforms on HTML ancestors
+    const r = svg.getBoundingClientRect(), lw = r.height, lh = r.width;
+    const lx = e.clientY - r.top, ly = r.right - e.clientX;
+    const s = Math.min(lw / 111, lh / 74);
+    q = { x: -3 + (lx - (lw - 111 * s) / 2) / s, y: -3 + (ly - (lh - 74 * s) / 2) / s };
+  } else {
+    const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+    q = p.matrixTransform(svg.getScreenCTM().inverse());
+  }
   return [r1(Math.max(-2, Math.min(W + 2, q.x))), r1(Math.max(-2, Math.min(H + 2, q.y)))];
 }
 svg.addEventListener('pointerdown', e => {
@@ -431,12 +443,25 @@ $('showNames').checked = prefs.names;
 $('showNames').onchange = e => { prefs.names = e.target.checked; savePrefs(); buildTokens(); placeTokens(T.frames[cur]); };
 $('showAway').onchange = () => { placeTokens(T.frames[cur]); drawGhost(); };
 $('showGhost').onchange = drawGhost;
+/* full screen: the real API where it exists (and lock to landscape on phones that allow it);
+   iPhone Safari has no element full screen, so fall back to a fixed overlay that fills the viewport */
+const portrait = matchMedia('(orientation: portrait)');
+function syncFsRot() { board.classList.toggle('fs-rot', board.classList.contains('pseudo-fs') && portrait.matches); }
+portrait.addEventListener?.('change', syncFsRot);
+function setPseudoFs(on) {
+  board.classList.toggle('pseudo-fs', on);
+  document.documentElement.classList.toggle('fs-lock', on);
+  syncFsRot(); // held upright: turn the pitch sideways so it fills the screen like a landscape view
+}
 $('fsBtn').onclick = () => {
+  if (board.classList.contains('pseudo-fs')) { setPseudoFs(false); return; }
   if (document.fullscreenElement) { document.exitFullscreen?.(); return; }
   const p = board.requestFullscreen?.();
-  if (!p) toast(t('noFullscreen'));
-  else p.catch(() => toast(t('noFullscreen')));
+  if (!p) { setPseudoFs(true); return; }
+  p.then(() => { if (matchMedia('(pointer: coarse)').matches) screen.orientation?.lock?.('landscape').catch(() => {}); })
+   .catch(() => setPseudoFs(true));
 };
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) screen.orientation?.unlock?.(); });
 
 /* steps */
 $('addStep').onclick = () => {
@@ -644,7 +669,7 @@ document.addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
   else if (e.key === 'ArrowRight' && cur < T.frames.length - 1) { stopPlayback(); cur++; render(); }
   else if (e.key === 'ArrowLeft' && cur > 0) { stopPlayback(); cur--; render(); }
-  else if (e.key === 'Escape') { if (playing) stopPlayback(); else select(null); }
+  else if (e.key === 'Escape') { if (board.classList.contains('pseudo-fs')) setPseudoFs(false); else if (playing) stopPlayback(); else select(null); }
   else if (k === 'n') $('addStep').click();
   else if (k === 'm') setTool('move');
   else if (k === 'r') setTool('run');

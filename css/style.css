@@ -29,8 +29,8 @@ body {
 }
 *, *::before, *::after { box-sizing: inherit; }
 [hidden] { display: none !important; }
-.app { max-width: 1180px; margin: 0 auto; display: grid; gap: 12px; }
-.view { display: grid; gap: 12px; min-width: 0; }
+.app { max-width: 1180px; margin: 0 auto; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.view { display: grid; gap: 12px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
 
 header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; justify-content: space-between; }
 .brand { display: flex; align-items: baseline; gap: 10px; }
@@ -54,7 +54,8 @@ button {
   display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
   transition: background .15s, border-color .15s, transform .1s;
 }
-button:hover:not(:disabled) { border-color: var(--chalk-dim); }
+@media (hover: hover) { button:hover:not(:disabled) { border-color: var(--chalk-dim); } }
+button, select, .toggle, input[type=color] { touch-action: manipulation; } /* no double-tap zoom delay */
 button:active:not(:disabled) { transform: translateY(1px); }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 button[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
@@ -260,10 +261,89 @@ kbd { font: 600 .75rem var(--num); border: 1px solid var(--line); border-bottom-
 @keyframes glow { from { fill-opacity: .15; } to { fill-opacity: .5; } }
 @media (prefers-reduced-motion: reduce) { .target-goal { animation: none; } }
 
+/* ---------- full screen fallback (iPhone Safari has no element full screen) ---------- */
+.board.pseudo-fs { position: fixed; inset: 0; z-index: 10; border: none; border-radius: 0; display: grid; place-items: center;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+.board.pseudo-fs > svg { width: 100%; height: 100%; max-height: none; }
+.board.pseudo-fs .boardTools { right: calc(10px + env(safe-area-inset-right, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+html.fs-lock, html.fs-lock body { overflow: hidden; }
+/* upright phone in full screen: lay the board on its side (rotated about its top-left corner, parked at the right edge),
+   so turning the phone shows a normal landscape pitch. The notch (top) and home bar (bottom) become its left/right sides. */
+.board.pseudo-fs.fs-rot { inset: auto; top: 0; left: 100vw; width: 100vh; width: 100dvh; height: 100vw;
+  transform-origin: 0 0; transform: rotate(90deg);
+  padding: 0 env(safe-area-inset-bottom, 0px) 0 env(safe-area-inset-top, 0px); }
+.board.pseudo-fs.fs-rot .boardTools { right: calc(10px + env(safe-area-inset-bottom, 0px)); bottom: 10px; }
+
+/* ---------- touch screens: bigger targets, no keyboard hints ---------- */
+@media (pointer: coarse) {
+  .hit { r: 3.8px; }          /* invisible grab area around each player */
+  .hit-ball { r: 2.8px; }
+  button { min-height: 40px; }
+  .modes button { min-height: 36px; }
+  input[type=text], select, textarea { font-size: 16px; } /* iOS zooms into anything smaller on focus */
+  input[type=color] { width: 36px; height: 36px; }
+  .toggle { min-height: 36px; }
+  .toggle input { width: 18px; height: 18px; }
+  .keys { display: none; }
+}
+
+/* ---------- phones ---------- */
 @media (max-width: 640px) {
+  body { font-size: 14px;
+    padding: 10px max(10px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px)); }
+  .app, .view, #chPlay, .gMain, .gLayout { gap: 10px; }
+
+  header { gap: 8px; }
+  .brand h1 { font-size: 1.45rem; }
   .brand span { display: none; }
-  .chResult { position: fixed; z-index: 4; }
-  #tacticName { width: 100%; }
+  .headNav { width: 100%; flex-wrap: nowrap; }
+  .headNav .modes:not(.lang) { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .headNav .modes:not(.lang)::-webkit-scrollbar { display: none; }
+  .headNav .modes:not(.lang) button { flex: 1 0 auto; justify-content: center; padding: 7px 10px; }
   .file { width: 100%; }
+  #tacticName { flex: 1 1 100%; width: 100%; }
+  #library { flex: 1 1 8rem; }
+
+  /* editor toolbar: one swipeable row instead of four stacked ones, so the pitch stays near the top */
+  #editorView > .toolbar { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; gap: 16px; padding: 8px;
+    overscroll-behavior-x: contain; scrollbar-width: thin; }
+  #editorView > .toolbar .group { flex-wrap: nowrap; flex: none; scroll-snap-align: start; }
+
+  .chbar { padding: 8px; gap: 8px; }
+  .chTitle b { font-size: 1.05rem; }
+  .chHead h2 { font-size: 1.3rem; }
+
+  .board { border-radius: 8px; }
+  .caption { top: 6px; padding: 5px 12px; font-size: .8rem; }
   .boardTools { right: 6px; bottom: 6px; }
+
+  /* player editor slides up from the bottom instead of pushing the pitch down */
+  .inspector { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; flex-wrap: nowrap;
+    border-width: 1px 0 0; border-radius: 12px 12px 0 0; box-shadow: 0 -12px 30px -12px rgba(0,0,0,.8);
+    padding: 10px max(12px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); }
+  .inspector #pName { flex: 1; width: auto; }
+  body:has(.inspector:not([hidden])) { padding-bottom: 90px; }
+  body:has(.inspector:not([hidden])) .toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+
+  .timeline { padding: 10px; gap: 8px; }
+  .trow { gap: 8px 10px; }
+  #note { flex-basis: 100%; }
+  .progress { min-width: 80px; }
+  .gNote { font-size: .95rem; min-height: 0; }
+  .gInfo { padding: 12px; gap: 12px; }
+  .aCards { grid-template-columns: 1fr; }
+  .lvls { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+
+  .chResult { position: fixed; z-index: 4; }
+  .chCard h2 { font-size: 1.6rem; }
+}
+@media (max-width: 380px) {
+  .inspector #pTeam { display: none; }
+  .modes.lang button { padding: 7px 8px; }
+  .headNav .modes:not(.lang) button { padding: 7px 8px; }
+}
+
+/* ---------- phones held sideways: fit the whole pitch on screen ---------- */
+@media (orientation: landscape) and (max-height: 520px) {
+  .board:not(:fullscreen) > svg { max-height: calc(100vh - 20px); max-height: calc(100svh - 20px); }
 }
